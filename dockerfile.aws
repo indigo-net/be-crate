@@ -1,0 +1,30 @@
+# 1단계: 빌드 스테이지
+FROM public.ecr.aws/lambda/nodejs:18 AS builder
+WORKDIR /app
+
+# npm 의존성 파일 복사
+COPY package*.json ./
+
+# 의존성 설치
+RUN npm ci
+
+# 소스 코드 및 Prisma 스키마 복사
+COPY . .
+
+# Prisma Client 생성 및 NestJS 빌드
+# lambda 환경용 바이너리 생성을 위해 schema.prisma의 binaryTargets 설정을 반영합니다.
+RUN npx prisma generate
+RUN npm run build
+
+# 2단계: 실행 스테이지
+FROM public.ecr.aws/lambda/nodejs:18
+WORKDIR ${LAMBDA_TASK_ROOT}
+
+# 빌드된 결과물과 필요한 파일들 복사
+COPY --from=builder /app/dist ./dist
+COPY --from=builder /app/node_modules ./node_modules
+COPY --from=builder /app/package.json ./package.json
+COPY --from=builder /app/prisma ./prisma
+
+# Lambda 실행을 위한 핸들러 설정 (main.ts에서 export한 handler)
+CMD [ "dist/main.handler" ]
