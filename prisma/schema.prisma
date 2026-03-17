@@ -11,3 +11,22 @@ generator client {
 datasource db {
   provider = "postgresql"
 }
+
+enum UserRole {
+  ADMIN
+  EVALUATOR
+}
+
+model User {
+  id           String   @id @default(uuid())
+  email        String   @unique
+  name         String
+  role         UserRole @default(EVALUATOR)
+  provider     String? // OAuth 제공자 (nullable)
+  providerId   String? // OAuth 사용자 ID (nullable)
+  refreshToken String?
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
+
+  @@index([provider, providerId]) // 인덱스
+}
