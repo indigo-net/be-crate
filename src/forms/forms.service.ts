@@ -5,6 +5,7 @@ import { CreateFormDto } from './dto/create-form.dto';
 import { UpdateFormDto } from './dto/update-form.dto';
 import { GetFormsQueryDto } from './dto/get-forms-query.dto';
 import { v4 as uuidv4 } from 'uuid';
+import { Form, Question, Prisma } from 'generated/prisma/client';
 
 @Injectable()
 export class FormsService {
@@ -40,7 +41,7 @@ export class FormsService {
   }
 
   async findAll(userId: string, query: GetFormsQueryDto) {
-    const where: any = {};
+    const where: Prisma.FormWhereInput = {};
 
     if (query.filter === 'creator') {
       where.authorId = userId;
@@ -95,7 +96,7 @@ export class FormsService {
     }
 
     const { startDate, endDate, ...rest } = dto;
-    const data: any = { ...rest };
+    const data: Prisma.FormUpdateInput = { ...rest };
     if (startDate !== undefined) data.startDate = new Date(startDate);
     if (endDate !== undefined) data.endDate = new Date(endDate);
 
@@ -198,7 +199,7 @@ export class FormsService {
     return this.toFormResponse(updated);
   }
 
-  private toFormResponse(form: any) {
+  private toFormResponse(form: Form & { author: { email: string }; questions: { id: string }[] }) {
     return {
       id: form.id,
       title: form.title,
@@ -213,13 +214,13 @@ export class FormsService {
       authorId: form.authorId,
       authorEmail: form.author.email,
       evaluatorIds: [],
-      questionIds: form.questions.map((q: any) => q.id),
+      questionIds: form.questions.map((q) => q.id),
       createdAt: form.createdAt,
       updatedAt: form.updatedAt,
     };
   }
 
-  private toFormDetailResponse(form: any) {
+  private toFormDetailResponse(form: Form & { author: { email: string }; questions: Question[] }) {
     return {
       ...this.toFormResponse(form),
       questions: form.questions,
