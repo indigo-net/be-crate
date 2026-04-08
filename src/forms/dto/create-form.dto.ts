@@ -3,7 +3,7 @@ import {
 } from 'class-validator';
 import { Type } from 'class-transformer';
 import { SelectionMethod } from 'generated/prisma/enums';
-import { CreateQuestionDto } from './create-question.dto.js';
+import { CreateQuestionDto } from 'src/questions/dto/create-question.dto';
 
 export class CreateFormDto {
   @IsString()

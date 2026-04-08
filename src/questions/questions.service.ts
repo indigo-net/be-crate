@@ -1,6 +1,7 @@
 import { Injectable } from '@nestjs/common';
 import { PrismaService } from 'src/common/prisma/prisma.service';
 import { BusinessException } from 'src/common/errors/business.exception';
+import { getFormOrThrow, assertDraft } from 'src/common/helpers/form.helpers';
 import { CreateQuestionDto } from './dto/create-question.dto';
 import { UpdateQuestionDto } from './dto/update-question.dto';
 import { ReorderQuestionsDto } from './dto/reorder-questions.dto';
@@ -10,7 +11,7 @@ export class QuestionsService {
   constructor(private prisma: PrismaService) {}
 
   async findAllByFormId(formId: string) {
-    await this.assertFormExists(formId);
+    await getFormOrThrow(this.prisma, formId);
 
     return this.prisma.question.findMany({
       where: { formId },
@@ -19,8 +20,8 @@ export class QuestionsService {
   }
 
   async create(formId: string, dto: CreateQuestionDto) {
-    const form = await this.assertFormExists(formId);
-    this.assertDraft(form);
+    const form = await getFormOrThrow(this.prisma, formId);
+    assertDraft(form);
 
     return this.prisma.question.create({
       data: {
@@ -38,12 +39,12 @@ export class QuestionsService {
   }
 
   async update(formId: string, questionId: string, dto: UpdateQuestionDto) {
-    const form = await this.assertFormExists(formId);
-    this.assertDraft(form);
+    const form = await getFormOrThrow(this.prisma, formId);
+    assertDraft(form);
     await this.assertQuestionBelongsToForm(questionId, formId);
 
     const { options, ...rest } = dto;
-    const data: any = { ...rest };
+    const data: Record<string, unknown> = { ...rest };
     if (options !== undefined) data.options = options;
 
     return this.prisma.question.update({
@@ -53,8 +54,8 @@ export class QuestionsService {
   }
 
   async remove(formId: string, questionId: string) {
-    const form = await this.assertFormExists(formId);
-    this.assertDraft(form);
+    const form = await getFormOrThrow(this.prisma, formId);
+    assertDraft(form);
     await this.assertQuestionBelongsToForm(questionId, formId);
 
     await this.prisma.question.delete({ where: { id: questionId } });
@@ -62,8 +63,8 @@ export class QuestionsService {
   }
 
   async reorder(formId: string, dto: ReorderQuestionsDto) {
-    const form = await this.assertFormExists(formId);
-    this.assertDraft(form);
+    const form = await getFormOrThrow(this.prisma, formId);
+    assertDraft(form);
 
     const existingQuestions = await this.prisma.question.findMany({
       where: { formId },
@@ -94,28 +95,6 @@ export class QuestionsService {
       where: { formId },
       orderBy: { order: 'asc' },
     });
-  }
-
-  private async assertFormExists(formId: string) {
-    const form = await this.prisma.form.findUnique({
-      where: { id: formId },
-    });
-
-    if (!form) {
-      throw new BusinessException('NOT_FOUND', '폼을 찾을 수 없습니다.', 404);
-    }
-
-    return form;
-  }
-
-  private assertDraft(form: { status: string }) {
-    if (form.status !== 'DRAFT') {
-      throw new BusinessException(
-        'UNPROCESSABLE_ENTITY',
-        'DRAFT 상태의 폼에서만 질문을 수정할 수 있습니다.',
-        422,
-      );
-    }
   }
 
   private async assertQuestionBelongsToForm(

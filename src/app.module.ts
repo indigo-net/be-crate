@@ -8,6 +8,7 @@ import { RolesGuard } from './common/guards/roles.guard';
 import { AuthModule } from './auth/auth.module';
 import { UsersModule } from './users/users.module';
 import { FormsModule } from './forms/forms.module';
+import { QuestionsModule } from './questions/questions.module';
 import { InvitationsModule } from './invitations/invitations.module';
 
 @Module({
@@ -18,6 +19,7 @@ import { InvitationsModule } from './invitations/invitations.module';
     AuthModule,
     UsersModule,
     FormsModule,
+    QuestionsModule,
     InvitationsModule,
   ],
   providers: [
