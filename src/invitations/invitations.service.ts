@@ -77,11 +77,14 @@ export class InvitationsService {
       throw new BusinessException('NOT_FOUND', '초대를 찾을 수 없습니다.', 404);
     }
 
+    const isExpired =
+      invitation.status === 'PENDING' && invitation.expiresAt < new Date();
+
     return {
       formTitle: invitation.form.title,
       inviterName: invitation.form.author.name,
       inviterEmail: invitation.form.author.email,
-      status: invitation.status,
+      status: isExpired ? 'EXPIRED' : invitation.status,
       expiresAt: invitation.expiresAt,
     };
   }
