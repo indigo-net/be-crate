@@ -2,12 +2,16 @@ import { Injectable } from '@nestjs/common';
 import { PrismaService } from 'src/common/prisma/prisma.service';
 import { BusinessException } from 'src/common/errors/business.exception';
 import { getFormOrThrow, assertAuthor } from 'src/common/helpers/form.helpers';
+import { UsersService } from '../users/users.service';
 import { CreateInvitationDto } from './dto/create-invitation.dto';
 import { v4 as uuidv4 } from 'uuid';
 
 @Injectable()
 export class InvitationsService {
-  constructor(private prisma: PrismaService) {}
+  constructor(
+    private prisma: PrismaService,
+    private usersService: UsersService,
+  ) {}
 
   async create(formId: string, userId: string, dto: CreateInvitationDto) {
     const form = await getFormOrThrow(this.prisma, formId);
@@ -124,10 +128,7 @@ export class InvitationsService {
       });
 
       // 3. Update user role to EVALUATOR if not already set
-      await tx.user.updateMany({
-        where: { id: evaluatorId, role: { not: 'EVALUATOR' } },
-        data: { role: 'EVALUATOR' },
-      });
+      await this.usersService.promoteToEvaluator(evaluatorId, tx);
     });
 
     return { formId, evaluatorId };

@@ -48,4 +48,15 @@ export class UsersService {
     }
     return await this.prisma.user.findMany();
   }
+
+  async promoteToEvaluator(
+    userId: string,
+    tx?: { user: { updateMany: typeof this.prisma.user.updateMany } },
+  ): Promise<void> {
+    const client = tx || this.prisma;
+    await client.user.updateMany({
+      where: { id: userId, role: { not: 'EVALUATOR' } },
+      data: { role: 'EVALUATOR' },
+    });
+  }
 }
