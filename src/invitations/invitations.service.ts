@@ -1,6 +1,7 @@
 import { Injectable } from '@nestjs/common';
 import { PrismaService } from 'src/common/prisma/prisma.service';
 import { BusinessException } from 'src/common/errors/business.exception';
+import { getFormOrThrow, assertAuthor } from 'src/common/helpers/form.helpers';
 import { CreateInvitationDto } from './dto/create-invitation.dto';
 import { v4 as uuidv4 } from 'uuid';
 
@@ -8,12 +9,9 @@ import { v4 as uuidv4 } from 'uuid';
 export class InvitationsService {
   constructor(private prisma: PrismaService) {}
 
-  async create(formId: string, dto: CreateInvitationDto) {
-    const form = await this.prisma.form.findUnique({ where: { id: formId } });
-
-    if (!form) {
-      throw new BusinessException('NOT_FOUND', '폼을 찾을 수 없습니다.', 404);
-    }
+  async create(formId: string, userId: string, dto: CreateInvitationDto) {
+    const form = await getFormOrThrow(this.prisma, formId);
+    assertAuthor(form, userId);
 
     // Idempotent: return existing invitation if already invited
     const existing = await this.prisma.invitation.findFirst({
@@ -37,7 +35,9 @@ export class InvitationsService {
     });
   }
 
-  async findAllByFormId(formId: string) {
+  async findAllByFormId(formId: string, userId: string) {
+    const form = await getFormOrThrow(this.prisma, formId);
+    assertAuthor(form, userId);
     return this.prisma.invitation.findMany({
       where: { formId },
       orderBy: { createdAt: 'desc' },

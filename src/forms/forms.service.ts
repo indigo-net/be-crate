@@ -1,6 +1,7 @@
 import { Injectable } from '@nestjs/common';
 import { PrismaService } from 'src/common/prisma/prisma.service';
 import { BusinessException } from 'src/common/errors/business.exception';
+import { getFormOrThrow, assertDraft, assertAuthor } from 'src/common/helpers/form.helpers';
 import { CreateFormDto } from './dto/create-form.dto';
 import { UpdateFormDto } from './dto/update-form.dto';
 import { GetFormsQueryDto } from './dto/get-forms-query.dto';
@@ -78,20 +79,10 @@ export class FormsService {
     return form;
   }
 
-  async update(formId: string, dto: UpdateFormDto) {
-    const form = await this.prisma.form.findUnique({ where: { id: formId } });
-
-    if (!form) {
-      throw new BusinessException('NOT_FOUND', '폼을 찾을 수 없습니다.', 404);
-    }
-
-    if (form.status !== 'DRAFT') {
-      throw new BusinessException(
-        'UNPROCESSABLE_ENTITY',
-        'DRAFT 상태의 폼만 수정할 수 있습니다.',
-        422,
-      );
-    }
+  async update(formId: string, userId: string, dto: UpdateFormDto) {
+    const form = await getFormOrThrow(this.prisma, formId);
+    assertDraft(form);
+    assertAuthor(form, userId);
 
     const { startDate, endDate, ...rest } = dto;
     const data: Prisma.FormUpdateInput = { ...rest };
@@ -108,39 +99,19 @@ export class FormsService {
     });
   }
 
-  async remove(formId: string) {
-    const form = await this.prisma.form.findUnique({ where: { id: formId } });
-
-    if (!form) {
-      throw new BusinessException('NOT_FOUND', '폼을 찾을 수 없습니다.', 404);
-    }
-
-    if (form.status !== 'DRAFT') {
-      throw new BusinessException(
-        'UNPROCESSABLE_ENTITY',
-        'DRAFT 상태의 폼만 삭제할 수 있습니다.',
-        422,
-      );
-    }
+  async remove(formId: string, userId: string) {
+    const form = await getFormOrThrow(this.prisma, formId);
+    assertDraft(form);
+    assertAuthor(form, userId);
 
     await this.prisma.form.delete({ where: { id: formId } });
     return null;
   }
 
-  async publish(formId: string) {
-    const form = await this.prisma.form.findUnique({ where: { id: formId } });
-
-    if (!form) {
-      throw new BusinessException('NOT_FOUND', '폼을 찾을 수 없습니다.', 404);
-    }
-
-    if (form.status !== 'DRAFT') {
-      throw new BusinessException(
-        'UNPROCESSABLE_ENTITY',
-        'DRAFT 상태의 폼만 발행할 수 있습니다.',
-        422,
-      );
-    }
+  async publish(formId: string, userId: string) {
+    const form = await getFormOrThrow(this.prisma, formId);
+    assertDraft(form);
+    assertAuthor(form, userId);
 
     if (!form.startDate || !form.endDate) {
       throw new BusinessException(
@@ -166,13 +137,8 @@ export class FormsService {
     });
   }
 
-  async close(formId: string) {
-    const form = await this.prisma.form.findUnique({ where: { id: formId } });
-
-    if (!form) {
-      throw new BusinessException('NOT_FOUND', '폼을 찾을 수 없습니다.', 404);
-    }
-
+  async close(formId: string, userId: string) {
+    const form = await getFormOrThrow(this.prisma, formId);
     if (form.status !== 'PUBLISHED') {
       throw new BusinessException(
         'UNPROCESSABLE_ENTITY',
@@ -180,6 +146,7 @@ export class FormsService {
         422,
       );
     }
+    assertAuthor(form, userId);
 
     return this.prisma.form.update({
       where: { id: formId },

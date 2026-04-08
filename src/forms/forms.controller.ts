@@ -58,30 +58,40 @@ export class FormsController {
   @Patch(':formId')
   async update(
     @Param('formId') formId: string,
+    @CurrentUser('id') userId: string,
     @Body() dto: UpdateFormDto,
   ) {
-    const form = await this.formsService.update(formId, dto);
+    const form = await this.formsService.update(formId, userId, dto);
     return toFormResponse(form);
   }
 
   @ApiOperation({ summary: '폼 삭제 (DRAFT만 가능)' })
   @Delete(':formId')
-  async remove(@Param('formId') formId: string) {
-    await this.formsService.remove(formId);
+  async remove(
+    @Param('formId') formId: string,
+    @CurrentUser('id') userId: string,
+  ) {
+    await this.formsService.remove(formId, userId);
     return null;
   }
 
   @ApiOperation({ summary: '폼 발행 (DRAFT → PUBLISHED/SCHEDULED)' })
   @Post(':formId/publish')
-  async publish(@Param('formId') formId: string) {
-    const form = await this.formsService.publish(formId);
+  async publish(
+    @Param('formId') formId: string,
+    @CurrentUser('id') userId: string,
+  ) {
+    const form = await this.formsService.publish(formId, userId);
     return toFormResponse(form);
   }
 
   @ApiOperation({ summary: '폼 종료 (PUBLISHED → CLOSED)' })
   @Post(':formId/close')
-  async close(@Param('formId') formId: string) {
-    const form = await this.formsService.close(formId);
+  async close(
+    @Param('formId') formId: string,
+    @CurrentUser('id') userId: string,
+  ) {
+    const form = await this.formsService.close(formId, userId);
     return toFormResponse(form);
   }
 }

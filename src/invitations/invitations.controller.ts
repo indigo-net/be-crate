@@ -26,16 +26,20 @@ export class InvitationsController {
   @HttpCode(HttpStatus.CREATED)
   async create(
     @Param('formId') formId: string,
+    @CurrentUser('id') userId: string,
     @Body() dto: CreateInvitationDto,
   ) {
-    return this.invitationsService.create(formId, dto);
+    return this.invitationsService.create(formId, userId, dto);
   }
 
   @ApiOperation({ summary: '폼 초대 목록 조회 (ADMIN)' })
   @Get('forms/:formId/invitations')
   @Roles('ADMIN')
-  async findAll(@Param('formId') formId: string) {
-    return this.invitationsService.findAllByFormId(formId);
+  async findAll(
+    @Param('formId') formId: string,
+    @CurrentUser('id') userId: string,
+  ) {
+    return this.invitationsService.findAllByFormId(formId, userId);
   }
 
   @ApiOperation({ summary: '초대 삭제 (ADMIN)' })
