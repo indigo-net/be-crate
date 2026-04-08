@@ -37,6 +37,12 @@ enum QuestionType {
   MULTIPLE_CHOICE
 }
 
+enum InvitationStatus {
+  PENDING
+  ACCEPTED
+  EXPIRED
+}
+
 model User {
   id           String   @id @default(uuid())
   email        String   @unique
@@ -48,7 +54,8 @@ model User {
   createdAt    DateTime @default(now())
   updatedAt    DateTime @updatedAt
 
-  forms Form[]
+  forms          Form[]
+  formEvaluators FormEvaluator[]
 
   @@index([provider, providerId]) // 인덱스
 }
@@ -68,8 +75,10 @@ model Form {
   createdAt       DateTime        @default(now())
   updatedAt       DateTime        @updatedAt
 
-  author    User       @relation(fields: [authorId], references: [id])
-  questions Question[]
+  author      User            @relation(fields: [authorId], references: [id])
+  questions   Question[]
+  evaluators  FormEvaluator[]
+  invitations Invitation[]
 }
 
 model Question {
@@ -89,4 +98,31 @@ model Question {
   form Form @relation(fields: [formId], references: [id], onDelete: Cascade)
 
   @@index([formId, order])
+}
+
+model FormEvaluator {
+  id          String   @id @default(uuid())
+  formId      String
+  evaluatorId String
+  assignedAt  DateTime @default(now())
+
+  form      Form @relation(fields: [formId], references: [id])
+  evaluator User @relation(fields: [evaluatorId], references: [id])
+
+  @@unique([formId, evaluatorId])
+}
+
+model Invitation {
+  id        String           @id @default(uuid())
+  formId    String
+  email     String
+  token     String           @unique @default(uuid())
+  status    InvitationStatus @default(PENDING)
+  expiresAt DateTime
+  createdAt DateTime         @default(now())
+
+  form Form @relation(fields: [formId], references: [id])
+
+  @@index([token])
+  @@index([formId, email])
 }
