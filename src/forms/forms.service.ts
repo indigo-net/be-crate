@@ -5,7 +5,7 @@ import { CreateFormDto } from './dto/create-form.dto';
 import { UpdateFormDto } from './dto/update-form.dto';
 import { GetFormsQueryDto } from './dto/get-forms-query.dto';
 import { v4 as uuidv4 } from 'uuid';
-import { Form, Question, Prisma } from 'generated/prisma/client';
+import { Prisma } from 'generated/prisma/client';
 
 @Injectable()
 export class FormsService {
@@ -52,7 +52,7 @@ export class FormsService {
       where.status = query.status;
     }
 
-    const forms = await this.prisma.form.findMany({
+    return this.prisma.form.findMany({
       where,
       include: {
         author: { select: { email: true } },
@@ -60,8 +60,6 @@ export class FormsService {
       },
       orderBy: { createdAt: 'desc' },
     });
-
-    return forms.map((form) => this.toFormResponse(form));
   }
 
   async findById(formId: string) {
@@ -77,7 +75,7 @@ export class FormsService {
       throw new BusinessException('NOT_FOUND', '폼을 찾을 수 없습니다.', 404);
     }
 
-    return this.toFormDetailResponse(form);
+    return form;
   }
 
   async update(formId: string, dto: UpdateFormDto) {
@@ -100,7 +98,7 @@ export class FormsService {
     if (startDate !== undefined) data.startDate = new Date(startDate);
     if (endDate !== undefined) data.endDate = new Date(endDate);
 
-    const updated = await this.prisma.form.update({
+    return this.prisma.form.update({
       where: { id: formId },
       data,
       include: {
@@ -108,8 +106,6 @@ export class FormsService {
         questions: { select: { id: true }, orderBy: { order: 'asc' } },
       },
     });
-
-    return this.toFormResponse(updated);
   }
 
   async remove(formId: string) {
@@ -157,7 +153,7 @@ export class FormsService {
     const now = new Date();
     const newStatus = form.startDate > now ? 'SCHEDULED' : 'PUBLISHED';
 
-    const updated = await this.prisma.form.update({
+    return this.prisma.form.update({
       where: { id: formId },
       data: {
         status: newStatus,
@@ -168,8 +164,6 @@ export class FormsService {
         questions: { select: { id: true }, orderBy: { order: 'asc' } },
       },
     });
-
-    return this.toFormResponse(updated);
   }
 
   async close(formId: string) {
@@ -187,7 +181,7 @@ export class FormsService {
       );
     }
 
-    const updated = await this.prisma.form.update({
+    return this.prisma.form.update({
       where: { id: formId },
       data: { status: 'CLOSED' },
       include: {
@@ -195,35 +189,5 @@ export class FormsService {
         questions: { select: { id: true }, orderBy: { order: 'asc' } },
       },
     });
-
-    return this.toFormResponse(updated);
-  }
-
-  private toFormResponse(form: Form & { author: { email: string }; questions: { id: string }[] }) {
-    return {
-      id: form.id,
-      title: form.title,
-      description: form.description,
-      status: form.status,
-      selectionMethod: form.selectionMethod,
-      startDate: form.startDate,
-      endDate: form.endDate,
-      targetCount: form.targetCount,
-      standbyCount: form.standbyCount,
-      publicToken: form.publicToken,
-      authorId: form.authorId,
-      authorEmail: form.author.email,
-      evaluatorIds: [],
-      questionIds: form.questions.map((q) => q.id),
-      createdAt: form.createdAt,
-      updatedAt: form.updatedAt,
-    };
-  }
-
-  private toFormDetailResponse(form: Form & { author: { email: string }; questions: Question[] }) {
-    return {
-      ...this.toFormResponse(form),
-      questions: form.questions,
-    };
   }
 }
