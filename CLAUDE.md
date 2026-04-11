@@ -1,7 +1,5 @@
 # CLAUDE.md
 
-This file provides guidance to Claude Code (claude.ai/code) when working with code in this repository.
-
 ## Project Overview
 
 **CRATE** - 지원서·설문지 양식 제공 및 종합 평가·선발 플랫폼. Google Forms 대체 + 평가/권한/분배 중심.
@@ -18,18 +16,18 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 ## Development Commands
 
 ```bash
-# Start PostgreSQL
-docker compose up -d
+docker compose up -d          # Start PostgreSQL
+npm install                   # Install dependencies
+npm run start:dev             # Start dev server
 
-# Install dependencies
-npm install
+npm run lint                  # ESLint fix
+npm run format                # Prettier
+npm test                      # Jest unit tests
+npm run test:e2e              # E2E tests
+npm run build                 # Production build
 
-# Prisma migrations
 npx prisma migrate dev --name <migration_name>
-npx prisma studio          # GUI for database
-
-# Start dev server
-npm run start:dev
+npx prisma studio             # DB GUI
 ```
 
 ## Architecture
@@ -43,9 +41,7 @@ src/
 ├── users/            # 사용자 관리
 ├── forms/            # 공고/폼 관리
 ├── questions/        # 질문 관리
-├── permissions/      # 권한 관리
-├── public-links/     # 외부 응답용 토큰
-└── responses/        # 지원서 응답
+└── invitations/      # 평가자 초대
 ```
 
 ### Key Principles
@@ -98,12 +94,14 @@ DRAFT → SCHEDULED → PUBLISHED → CLOSED
 - `ADMIN`: 모든 지원서 평가 가능
 - `EVALUATOR`: 할당된 지원서만 평가 가능
 
-## Implementation Planning
+## PR Review Policy
 
-Use `/task-planner` skill to generate structured implementation plans before coding:
+PR 생성 전 반드시 아래 리뷰 스킬 중 **최소 1개**를 실행한다. 변경 내용에 따라 적절한 스킬을 선택:
 
-```
-/task-planner 회원가입 API 구현하고 싶어
-```
+| 스킬 | 관점 | 언제 사용 |
+|------|------|-----------|
+| `/jeff-pro-dba-review` | DBA (데이터 효율성) | 스키마 변경, 마이그레이션, 쿼리 수정 시 |
+| `/jeff-pro-be-review` | BE 시니어 (비즈니스 로직) | 서비스/컨트롤러/모듈 구조 변경 시 |
+| `/jeff-pro-cs-review` | CS 관리자 (사용자 경험) | DTO/응답 구조/에러 메시지 변경 시 |
 
-Plans are saved to `docs/plans/YYYY-MM-DD-<topic>.md`.
+리뷰에서 CRITICAL 이슈가 발견되면 수정 후 PR을 생성한다.
