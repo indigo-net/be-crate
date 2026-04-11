@@ -5,6 +5,8 @@ import { UpdateFormDto } from "@/forms/dto/update-form.dto";
 import { CreateFormDraftDto } from "@/forms/dto/draft/create-form-draft.dto";
 import { CreateFormPublishDto } from "@/forms/dto/draft/create-form-publish.dto";
 import { FormStatus } from "@prisma/client";
+import { FindAllFormsQueryDto } from '@/forms/dto/find-all-forms-query.dto';
+import { paginate } from '@/common/helpers/paginate';
 
 @Injectable()
 export class FormsService {
@@ -22,16 +24,26 @@ export class FormsService {
     }
 
     // 폼 조회
-    findAll(userId: string) {
-        return this.prisma.form.findMany({
-            where: {
-                owner_id: userId,
-                is_active: true,
-            },
-            orderBy: {
-                created_at: 'desc',
-            },
-        });
+    async findAll(userId: string, query: FindAllFormsQueryDto) {
+        const { page, limit, order, status, sortBy } = query;
+
+        const where = {
+            owner_id: userId,
+            is_active: true,
+            ...(status && { status }),
+        };
+
+        const [data, total] = await Promise.all([
+            this.prisma.form.findMany({
+                where,
+                skip: (page - 1) * limit,
+                take: limit,
+                orderBy: { [sortBy]: order },
+            }),
+            this.prisma.form.count({ where }),
+        ]);
+
+        return paginate(data, { page, limit, total });
     }
 
     // 폼 단건 조회(질문, 옵션 포함)
