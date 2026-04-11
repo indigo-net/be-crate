@@ -6,6 +6,7 @@ import {
     Delete,
     Param,
     Body,
+    Query,
     Req,
     UseGuards,
     NotFoundException,
@@ -19,6 +20,7 @@ import { CreateFormDto } from '@/forms/dto/create-form.dto';
 import { UpdateFormDto } from '@/forms/dto/update-form.dto';
 import { CreateFormDraftDto } from '@/forms/dto/draft/create-form-draft.dto';
 import { CreateFormPublishDto } from '@/forms/dto/draft/create-form-publish.dto';
+import { FindAllFormsQueryDto } from '@/forms/dto/find-all-forms-query.dto';
 
 
 @ApiTags('Forms')
@@ -39,10 +41,13 @@ export class FormsController {
 
     // 조회
     @Get()
-    @ApiOperation({ summary: '내 폼 목록 조회', description: '사용자가 생성한 모든 폼 목록을 조회합니다.' })
+    @ApiOperation({ summary: '내 폼 목록 조회', description: '상태 필터, 정렬, 페이지네이션을 지원합니다.' })
     @ApiResponse({ status: 200, description: '조회 성공' })
-    findAll(@Req() req: Request & { user: { id: string } }) {
-        return this.formsService.findAll(req.user.id);
+    findAll(
+        @Req() req: Request & { user: { id: string } },
+        @Query() query: FindAllFormsQueryDto,
+    ) {
+        return this.formsService.findAll(req.user.id, query);
     }
 
     // 단건 조회
