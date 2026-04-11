@@ -1,0 +1,125 @@
+name: Deploy Swagger UI to GitHub Pages
+
+on:
+  push:
+    branches: [dev, main]
+  workflow_dispatch:
+
+concurrency:
+  group: deploy-pages
+  cancel-in-progress: false
+
+jobs:
+  deploy-swagger:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - name: Checkout source
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+          cache: 'npm'
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Generate Swagger JSON
+        env:
+          JWT_SECRET: dummy-secret-for-swagger-gen
+        run: npm run generate:swagger
+
+      - name: Determine branch name
+        id: branch
+        run: echo "name=${GITHUB_REF_NAME}" >> "$GITHUB_OUTPUT"
+
+      - name: Prepare Swagger UI files
+        run: |
+          BRANCH=${{ steps.branch.outputs.name }}
+          if [[ "$BRANCH" != "dev" && "$BRANCH" != "main" ]]; then
+            echo "Unsupported branch for docs deploy: $BRANCH"
+            exit 1
+          fi
+          SWAGGER_UI_DIR="node_modules/swagger-ui-dist"
+          DEPLOY_DIR="/tmp/swagger-deploy"
+
+          # gh-pages 브랜치가 있으면 checkout, 없으면 orphan 생성
+          git fetch origin gh-pages || true
+          if git show-ref --verify --quiet refs/remotes/origin/gh-pages; then
+            git worktree add "$DEPLOY_DIR" origin/gh-pages
+          else
+            git worktree add --detach "$DEPLOY_DIR"
+            cd "$DEPLOY_DIR"
+            git checkout --orphan gh-pages
+            git rm -rf . 2>/dev/null || true
+            cd -
+          fi
+
+          # 해당 브랜치 디렉토리만 교체
+          rm -rf "$DEPLOY_DIR/$BRANCH"
+          mkdir -p "$DEPLOY_DIR/$BRANCH"
+
+          # Swagger UI 정적 파일 복사
+          cp "$SWAGGER_UI_DIR/swagger-ui-bundle.js" "$DEPLOY_DIR/$BRANCH/"
+          cp "$SWAGGER_UI_DIR/swagger-ui-standalone-preset.js" "$DEPLOY_DIR/$BRANCH/"
+          cp "$SWAGGER_UI_DIR/swagger-ui.css" "$DEPLOY_DIR/$BRANCH/"
+          cp swagger-spec.json "$DEPLOY_DIR/$BRANCH/"
+
+          # Swagger UI index.html 생성
+          cat > "$DEPLOY_DIR/$BRANCH/index.html" << 'SWAGGEREOF'
+          <!DOCTYPE html>
+          <html lang="ko">
+          <head>
+            <meta charset="UTF-8">
+            <title>CRATE API — Swagger UI</title>
+            <link rel="stylesheet" href="swagger-ui.css">
+          </head>
+          <body>
+            <div id="swagger-ui"></div>
+            <script src="swagger-ui-bundle.js"></script>
+            <script src="swagger-ui-standalone-preset.js"></script>
+            <script>
+              SwaggerUIBundle({
+                url: 'swagger-spec.json',
+                dom_id: '#swagger-ui',
+                presets: [SwaggerUIBundle.presets.apis, SwaggerUIStandalonePreset],
+                layout: 'StandaloneLayout',
+              });
+            </script>
+          </body>
+          </html>
+          SWAGGEREOF
+
+          # 루트 index.html 생성 (dev/main 선택 페이지)
+          cat > "$DEPLOY_DIR/index.html" << 'ROOTEOF'
+          <!DOCTYPE html>
+          <html lang="ko">
+          <head>
+            <meta charset="UTF-8">
+            <title>CRATE API Docs</title>
+            <style>
+              body { font-family: system-ui, sans-serif; max-width: 600px; margin: 80px auto; text-align: center; }
+              a { display: inline-block; margin: 12px; padding: 12px 32px; background: #4a90d9; color: #fff; text-decoration: none; border-radius: 6px; font-size: 18px; }
+              a:hover { background: #357abd; }
+            </style>
+          </head>
+          <body>
+            <h1>CRATE API Docs</h1>
+            <p>Branch to view:</p>
+            <a href="dev/">dev</a>
+            <a href="main/">main</a>
+          </body>
+          </html>
+          ROOTEOF
+
+      - name: Deploy to gh-pages
+        run: |
+          DEPLOY_DIR="/tmp/swagger-deploy"
+          cd "$DEPLOY_DIR"
+          git config user.name "github-actions[bot]"
+          git config user.email "github-actions[bot]@users.noreply.github.com"
+          git add -A
+          git diff --quiet --staged || (git commit -m "docs: update swagger ui for ${{ steps.branch.outputs.name }}" && git push origin HEAD:gh-pages)

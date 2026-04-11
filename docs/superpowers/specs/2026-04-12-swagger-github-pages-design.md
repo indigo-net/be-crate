@@ -14,7 +14,7 @@
 - **파일:** `scripts/generate-swagger.ts`
 - NestJS `SwaggerModule`만 초기화하여 OpenAPI JSON을 추출한다.
 - DB 연결 없이 모듈 메타데이터만 읽으므로 CI에서 환경변수 설정이 최소화된다.
-- **npm script:** `generate:swagger` → `npx ts-node scripts/generate-swagger.ts`
+- **npm script:** `generate:swagger` → `ts-node -r tsconfig-paths/register scripts/generate-swagger.ts`
 - **출력:** 프로젝트 루트에 `swagger-spec.json` 생성
 
 ### 2. GitHub Actions 워크플로우
@@ -29,11 +29,12 @@
 2. Node.js 20 설정 + `npm ci`
 3. `npm run generate:swagger`로 JSON 생성
 4. Swagger UI 정적 파일 구성 (swagger-ui-dist + swagger-spec.json + index.html)
-5. gh-pages 브랜치 checkout → 해당 브랜치명 디렉토리만 교체 → force push
+5. 브랜치 allowlist 검증 (dev/main만 허용)
+6. gh-pages 브랜치 checkout → 해당 브랜치명 디렉토리만 교체 → `git push origin HEAD:gh-pages`
 
 ### 3. gh-pages 브랜치 구조
 
-```
+```text
 gh-pages/
 ├── index.html              ← 루트: dev/main 선택 링크
 ├── dev/
