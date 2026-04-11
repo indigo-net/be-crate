@@ -11,7 +11,8 @@ import {
     UseGuards,
     NotFoundException,
 } from '@nestjs/common';
-import { ApiBearerAuth, ApiTags, ApiOperation, ApiResponse, ApiParam, ApiBody } from '@nestjs/swagger';
+import { ApiBearerAuth, ApiTags, ApiOperation, ApiResponse, ApiParam, ApiBody, ApiQuery } from '@nestjs/swagger';
+import { FormStatus } from '@prisma/client';
 
 import { JwtAuthGuard } from '@/auth/guards/jwt-auth.guard';
 import { FormsService } from '@/forms/forms.service';
@@ -42,6 +43,11 @@ export class FormsController {
     // 조회
     @Get()
     @ApiOperation({ summary: '내 폼 목록 조회', description: '상태 필터, 정렬, 페이지네이션을 지원합니다.' })
+    @ApiQuery({ name: 'status', enum: FormStatus, required: false })
+    @ApiQuery({ name: 'sortBy', enum: ['created_at', 'updated_at', 'title'], required: false })
+    @ApiQuery({ name: 'order', enum: ['asc', 'desc'], required: false })
+    @ApiQuery({ name: 'page', type: Number, required: false })
+    @ApiQuery({ name: 'limit', type: Number, required: false })
     @ApiResponse({ status: 200, description: '조회 성공' })
     findAll(
         @Req() req: Request & { user: { id: string } },
