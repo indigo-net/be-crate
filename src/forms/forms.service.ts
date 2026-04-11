@@ -4,9 +4,15 @@ import { CreateFormDto } from "@/forms/dto/create-form.dto";
 import { UpdateFormDto } from "@/forms/dto/update-form.dto";
 import { CreateFormDraftDto } from "@/forms/dto/draft/create-form-draft.dto";
 import { CreateFormPublishDto } from "@/forms/dto/draft/create-form-publish.dto";
-import { FormStatus } from "@prisma/client";
+import { FormStatus, Prisma } from "@prisma/client";
 import { FindAllFormsQueryDto } from '@/forms/dto/find-all-forms-query.dto';
 import { paginate } from '@/common/helpers/paginate';
+
+const FORM_SORT_FIELD_MAP: Record<NonNullable<FindAllFormsQueryDto['sortBy']>, keyof Prisma.FormOrderByWithRelationInput> = {
+    created_at: 'created_at',
+    updated_at: 'updated_at',
+    title: 'title',
+};
 
 @Injectable()
 export class FormsService {
@@ -38,7 +44,7 @@ export class FormsService {
                 where,
                 skip: (page - 1) * limit,
                 take: limit,
-                orderBy: { [sortBy]: order },
+                orderBy: { [FORM_SORT_FIELD_MAP[sortBy]]: order },
             }),
             this.prisma.form.count({ where }),
         ]);

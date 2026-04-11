@@ -13,7 +13,7 @@ export function paginate<T>(data: T[], params: PaginationParams) {
       page,
       limit,
       total,
-      totalPages: Math.ceil(total / limit),
+      totalPages: limit > 0 ? Math.ceil(total / limit) : 0,
     },
   };
 }
