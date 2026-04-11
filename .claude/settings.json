@@ -1,0 +1,27 @@
+{
+  "hooks": {
+    "PreToolUse": [
+      {
+        "matcher": "Bash",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "node -e \"const fs=require('fs'),cp=require('child_process'),d=JSON.parse(fs.readFileSync('/dev/stdin','utf8'));if((d.tool_input?.command||'').includes('gh pr create')){const b=cp.execSync('git rev-parse --abbrev-ref HEAD',{encoding:'utf8'}).trim().replace(/\\//g,'_');try{fs.accessSync('/tmp/crate-review-done-'+b)}catch{console.log(JSON.stringify({hookSpecificOutput:{hookEventName:'PreToolUse',permissionDecision:'deny',permissionDecisionReason:'PR 생성 전 리뷰 스킬을 먼저 실행하세요. /jeff-pro-dba-review, /jeff-pro-be-review, /jeff-pro-cs-review 중 최소 1개를 실행한 후 다시 시도하세요.'}}))}}\"",
+            "timeout": 5,
+            "statusMessage": "PR 생성 전 리뷰 체크..."
+          }
+        ]
+      }
+    ],
+    "SessionStart": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "node -e \"const cp=require('child_process'),fs=require('fs');try{const b=cp.execSync('git rev-parse --abbrev-ref HEAD',{encoding:'utf8'}).trim().replace(/\\//g,'_');try{fs.unlinkSync('/tmp/crate-review-done-'+b)}catch{}}catch{}\""
+          }
+        ]
+      }
+    ]
+  }
+}
